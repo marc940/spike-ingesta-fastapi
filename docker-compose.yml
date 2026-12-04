@@ -1,0 +1,27 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: spike_sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "SpikePass123!"
+      MSSQL_PID: "Express"
+    ports:
+      - "1433:1433"
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-P", "SpikePass123!", "-C", "-Q", "SELECT 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    container_name: spike_fastapi
+    ports:
+      - "8000:8000"
+    environment:
+      SQL_CONN_STR: "Driver={ODBC Driver 18 for SQL Server};Server=sqlserver,1433;Database=SpikeDB;UID=sa;PWD=SpikePass123!;Encrypt=yes;TrustServerCertificate=yes;"
+      MASTER_CONN_STR: "Driver={ODBC Driver 18 for SQL Server};Server=sqlserver,1433;Database=master;UID=sa;PWD=SpikePass123!;Encrypt=yes;TrustServerCertificate=yes;"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
